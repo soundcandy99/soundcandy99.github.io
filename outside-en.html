@@ -9,7 +9,25 @@
 <div class="listen"><b>LISTEN &nbsp; / &nbsp; 28 SECONDS</b><p>Put on headphones. Press play, then switch between the two views of the same wave.</p>
 <div class="line"><button id="play">Play</button><input id="seek" type="range" aria-label="Playback position" min="0" max="28.61" step="0.01" value="0"><output id="time">0:00 / 0:28</output></div>
 <div class="options"><button aria-pressed="true" id="sea">At the shore</button><button aria-pressed="false" id="room">Inside the room</button></div>
-<small id="desc" aria-live="polite">The original stereo recording from my film Turbone Beach.</small><div id="note" role="status"></div><div id="fallback" hidden></div></div></section></article>
+<small id="desc" aria-live="polite">The original stereo recording from my film Turbone Beach.</small><button id="try">Create your room</button><div id="note" role="status"></div><div id="fallback" hidden></div></div></section></article>
+<style>
+#studio{padding:22px 0;border-top:1px solid #b5c3bd}summary{padding:12px 0;cursor:pointer;font:26px Georgia,serif}
+fieldset{padding:0;border:0;margin:0;min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:24px}label{display:block;font-weight:600;margin:12px 0 6px}#studio input{font:inherit;padding:10px 0;display:block}#studio input[type=text]{padding:10px;border:1px solid #97aaa8;background:white;border-radius:4px}#studio audio{display:block;width:100%;margin:12px 0}#studio [hidden]{display:none!important}#studio img{max-height:50vh;object-fit:contain}#make,#try{background:#155457;color:white;margin-top:14px}#studio button:disabled{opacity:.5;cursor:default}#msg,#cue{color:#884120;font-weight:600}#result{padding:20px;background:#e4ede9}#studio a{display:inline-block;margin:8px 14px 8px 0}#result h2{overflow-wrap:anywhere}#cue{display:block;margin:10px 0}@media(max-width:820px){.pair{display:block}#result{margin-top:20px}}
+</style>
+<details id="studio"><summary>Create your room</summary>
+<p id="privacy">Your study stays in this tab unless you choose to publish. Download it before leaving. Your original clap is never uploaded.</p>
+<div class="pair"><fieldset id="entry">
+<b>01 &nbsp; / &nbsp; YOUR ROOM</b>
+<label for="who">Name or pseudonym (optional)</label><input type="text" id="who" maxlength="60" placeholder="Anonymous" autocomplete="off">
+<label for="pic">Choose a room photograph</label><small>Avoid faces, addresses and private details. Up to 16 MB.</small><input id="pic" type="file" accept="image/*">
+<b>02 &nbsp; / &nbsp; ONE HANDCLAP</b>
+<p>Place your phone where you usually sit. Start recording, move to the window and clap once when prompted. Stay quiet until the recording ends. Avoid recording conversations.</p>
+<button id="rec">Record for 12 seconds</button><span role="status" id="cue"></span>
+<label for="file">Or choose a clap recording</label><small>Leave a second of silence before the clap and three afterwards. Up to 30 seconds and 16 MB.</small>
+<input type="file" id="file" accept="audio/*,.wav,.m4a,.mp3"><audio controls hidden id="check"></audio>
+<button id="make">Hear the sea in my room</button> <button id="clear">Clear</button>
+</fieldset><div><p id="msg" role="status"></p><div id="result" hidden><b>MESSAGE IN A BOTTLE</b><h2 id="author"></h2><img alt="Your room" id="photo"><div id="listen" hidden><p>Listen from your seat by the window.</p><audio controls id="mix"></audio><a download="Outside-My-Window.wav" id="wav">Download your mix</a><button id="publish">Publish this room…</button><p>Publishing shares the photo, mix and optional name with everyone. Your name will appear on the photo. Leave it blank to remain unnamed.</p></div></div></div></div></details>
+<details id="mail"><summary>My letters</summary><p>Use this browser to withdraw a published room or view private replies. Clearing browser data removes your access. Withdrawal cannot recall copies saved by others.</p><button id="inbox">View my letters</button><div id="letters"></div></details><p role="status" id="notice"></p>
 <aside><section><h2>A room on the sand</h2><p>At Currumbin Beach I propose a timber floor, a glassless window and a single chair. Sit down and the horizon falls into the frame. A QR code brings you a message in a bottle, chosen at random. Inside are a photograph of a distant room and the sound of the Pacific heard from that room.</p><p>You can send a photograph of the view back to the person who lives there. The window stays still. The light, the tide and the people passing through it change.</p></section>
 <section><h2>What you hear here</h2><p>I recorded a handclap in my room. The first tenth of a second holds the clap and its early reflections. Using convolution reverb, I applied that acoustic trace to the waves of <em>Turbone Beach</em>.</p><p>These two excerpts are matched in loudness for comparison. For the installation, I plan to record the surf at Currumbin Beach and invite people who cannot travel to the sea to contribute their rooms.</p></section></aside>
 <footer><span>Outside Of My Window &nbsp; / &nbsp; Listening study</span><a href="https://soundcandy99.github.io/portfolio-en.pdf">Artist portfolio (PDF) ↗</a></footer></main>
@@ -22,11 +40,170 @@ function position(){return running?offset+ac.currentTime-start:offset}
 function stop(){offset=Math.min(position(),duration);running=false;sources.forEach(s=>{s.stop();s.disconnect()});sources=[];$('play').textContent='Play'}
 function begin(){if(offset>=duration-.005)offset=0;start=ac.currentTime+.025;sources=buf.map((b,i)=>{const s=ac.createBufferSource();s.buffer=b;s.connect(gains[i]);s.start(start,offset);return s});running=true;$('play').textContent='Pause'}
 $('play').onclick=async()=>{
- if(busy)return;if(running)return stop();busy=true
+ if(busy)return;document.querySelectorAll("audio").forEach(a=>a.pause());if(running)return stop();busy=true
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()
  if(!buf){$('note').textContent='Preparing both recordings…';buf=await Promise.all(files.map(x=>ac.decodeAudioData(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer)));duration=Math.min(...buf.map(b=>b.duration));$('seek').max=duration;gains=buf.map((b,i)=>{const g=ac.createGain();g.gain.value=+(side===i);g.connect(ac.destination);return g})}
  $('note').textContent='';begin()
  }catch(e){$('note').textContent='Use the separate players below.';$('fallback').hidden=false;$('fallback').replaceChildren();files.forEach((f,i)=>{let a=document.createElement('audio');a.controls=true;a.src='data:audio/mpeg;base64,'+f;$('fallback').append(i?'Inside the room':'At the shore',document.createElement('br'),a,document.createElement('br'))})}finally{busy=false}}
 $('seek').oninput=()=>{let resume=running;if(resume)stop();offset=+$('seek').value;if(resume)begin()}
 setInterval(()=>{let p=Math.max(0,position());if(running&&p>=duration){stop();offset=p=0}$('seek').value=p;$('time').textContent='0:'+String(Math.floor(p)).padStart(2,'0')+' / 0:28'},100)
+function ir(b){
+ // Use a single active microphone. Avoid a silent channel or destructive downmix.
+ let peak=0,k=0,x,noise,channel
+ for(let c=0;c<Math.min(2,b.numberOfChannels);c++){
+  const v=b.getChannelData(c)
+  let p=0,pos=0,e=0
+  for(let i=0;i<v.length;i++){
+   if(Math.abs(v[i])>p){p=Math.abs(v[i]);pos=i}
+   if(i<rate*.3)e+=v[i]*v[i]
+  }
+  if(p>peak){peak=p;k=pos;x=v;noise=Math.sqrt(e/(rate*.3));channel=c}
+ }
+ if(peak<.003||peak<noise*10||k<rate*.3||b.length-k<rate*.1)throw Error('No clear clap. Leave silence before and after one clap.')
+ // Locate the first significant transient within 12 ms before the peak.
+ const threshold=Math.max(noise*6,peak*.01)
+ let onset=k
+ for(let i=k-1;i>=k-Math.round(rate*.012);i--)if(Math.abs(x[i])>=threshold)onset=i
+ // Keep at least 3.6 ms before the peak, and a margin before earlier onsets.
+ const start=Math.min(k-Math.round(rate*.0036),onset-Math.round(rate*.0004))
+ const gain=peak>1 ? .98/peak : 1
+ const mono=x.slice(start,start+4800)
+ // Quantize once for both the exported PCM16 IR and the convolver.
+ for(let i=0;i<mono.length;i++)mono[i]=Math.max(-32768,Math.min(32767,Math.round(mono[i]*gain*32768)))/32768
+ return {tracks:[mono],peak,channel,start,gain}
+}
+function wave08(tracks,gain=1,mark=false){
+ const n=tracks[0].length,c=tracks.length,end=44+n*c*2
+ const v=new DataView(new ArrayBuffer(end+(mark?12:0)))
+ for(const [i,tag] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let j=0;j<tag.length;j++)v.setUint8(i+j,tag.charCodeAt(j))
+ for(const [i,a] of [[4,v.byteLength-8],[16,16],[24,rate],[28,rate*c*2],[40,end-44]])v.setUint32(i,a,true)
+ for(const [i,a] of [[20,1],[22,c],[32,2*c],[34,16]])v.setUint16(i,a,true)
+ for(let ch=0;ch<c;ch++)for(let i=0;i<n;i++)v.setInt16(44+2*(i*c+ch),Math.max(-32768,Math.min(32767,Math.round(tracks[ch][i]*gain*32768))),true)
+ if(mark){v.setUint32(end,0x70726564);v.setUint32(end+4,4,true);v.setUint32(end+8,0,true)}
+ return new Blob([v],{type:'audio/wav'})
+}
+async function render08(o,h){
+ const ctx=new OfflineAudioContext(2,o.length+h.length-1,rate)
+ const src=ctx.createBufferSource(),conv=ctx.createConvolver()
+ conv.normalize=false;conv.buffer=h;src.buffer=o;src.connect(conv);conv.connect(ctx.destination);src.start()
+ const rendered=await ctx.startRendering(),wet=[],mix=[]
+ let wp=0,mp=0
+ for(let ch=0;ch<2;ch++){
+  const a=rendered.getChannelData(ch),r=o.getChannelData(ch),m=new Float32Array(a.length)
+  for(let i=0;i<a.length;i++){
+   a[i]*=44100/rate // calibrate 48 kHz convolution against the artist's 44.1 kHz IR reference
+   m[i]=(r[i]??0)*0.4120975191+a[i]*0.2786121169
+   wp=Math.max(wp,Math.abs(a[i]));mp=Math.max(mp,Math.abs(m[i]))
+  }
+  wet.push(a);mix.push(m)
+ }
+ if(!wp||!Number.isFinite(mp))throw Error('Silent result. Please try again.')
+ // One gain per stereo pair, only where needed. Never derive the mix from the protected solo.
+ const g=Math.min(1,.98/mp),w=Math.min(1,.98/wp)
+ return {sound:wave08(wet,w),finalMix:wave08(mix,g,true),g,w}
+}
+async function photoOnly(blob){
+ if(!blob||blob.size>16000000)throw Error('Select a photograph under 16 MB.')
+ const u=URL.createObjectURL(blob)
+ try{let i=new Image();i.src=u;await i.decode();let c=document.createElement('canvas'),k=Math.min(1,1600/Math.max(i.width,i.height));c.width=Math.round(k*i.width);c.height=Math.round(k*i.height);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9)}finally{URL.revokeObjectURL(u)}
+}
+const config={url:'https://rydgrskuafhggtodsdoq.supabase.co',key:'sb_publishable_J08s7DmyUrsktacrSPpCHg_C9ZW94a5'}, online=!!(config.url&&config.key)
+let session=null,remote=null
+async function api(path,method='GET',body,kind='json'){
+ let headers={apikey:config.key}
+ if(session&&session.expires_at>Date.now()/1000+5)headers.Authorization='Bearer '+session.access_token
+ if(body instanceof Blob)headers['Content-Type']=body.type
+ else if(body){headers['Content-Type']='application/json';body=JSON.stringify(body)}
+ const res=await fetch(config.url+path,{method,body,headers,cache:'no-store'})
+ if(!res.ok)throw Error(res.status===401?'Please reopen My letters.':'Check the connection and try again.')
+ if(kind==='blob')return res.blob()
+ const t=await res.text();return t?JSON.parse(t):null
+}
+const rpc=(n,o)=>api('/rest/v1/rpc/'+n,'POST',o),bucket='/storage/v1/object/window-letters/',getFile=p=>api(bucket+p,'GET',null,'blob'),removeFiles=paths=>api(bucket.slice(0,-1),'DELETE',{prefixes:paths})
+async function logged(create=true){
+ const key='outside-cloud-v3'
+ const token=localStorage.getItem(key)
+ if(!token&&!create)throw Error('No letters on this browser.')
+ if(token&&session&&session.refresh_token===token&&session.expires_at>Date.now()/1000+90)return
+ if(!token&&!confirm('Create an anonymous mailbox? Clearing browser data removes your access.'))throw Error('Cancelled.')
+ session=null
+ const auth=token?await api('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:token}):await api('/auth/v1/signup','POST',{data:{}})
+ if(!auth?.user?.id||!auth.refresh_token)throw Error('Could not sign in. Please try again.')
+ localStorage.setItem(key,auth.refresh_token);session=auth
+}
+function btn(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=()=>run(fn);return b}
+$('inbox').onclick=()=>run(async()=>{await logged(false);let box=$('letters');box.replaceChildren()
+ let all=await api('/rest/v1/window_letters?select=id,created_at&order=created_at.desc')
+ if(!all.length)box.textContent='No published letters yet.'
+ for(let {id,created_at} of all){let p=document.createElement('p'),base=session.user.id+'/'+id+'/'
+ const replies=await api('/rest/v1/window_replies?select=id,sender&letter=eq.'+id)
+ const path=r=>r.sender+'/'+r.id+'/reply.jpg'
+ p.append(new Date(created_at).toLocaleDateString()+' · '+id.slice(0,6)+' ',btn('Withdraw',async()=>{if(!confirm('Withdraw this letter and all replies?'))return
+ await logged(false);if(replies.length)await removeFiles(replies.map(path));await api('/rest/v1/window_letters?id=eq.'+id,'DELETE');p.remove();await removeFiles([base+'room.jpg',base+'sea.wav']);note('Letter withdrawn.')}))
+ replies.forEach((r,i)=>p.append(btn('View reply '+(i+1),async()=>{let im=new Image();im.alt='Private reply';im.src=await photoOnly(await getFile(path(r)));p.append(im)})))
+ box.append(p)}
+})
+
+const rate=48000
+let raw,photo,mixed,recording=false,editing=0
+function silence(){if(running)stop();document.querySelectorAll('audio').forEach(x=>x.pause())}
+document.addEventListener('play',e=>{if(running)stop();document.querySelectorAll('audio').forEach(x=>{if(x!==e.target)x.pause()})},true)
+function msg(x){$('msg').textContent=x}
+function setMedia(id,b){let el=$(id);el.pause();if(el.src)URL.revokeObjectURL(el.src);el.removeAttribute('src');if(b)el.src=URL.createObjectURL(b);el.load()}
+function resetMix(){mixed=null;$('listen').hidden=true;setMedia('mix');$('wav').removeAttribute('href');$('publish').hidden=false;msg('')}
+function use(f){resetMix();raw=f;setMedia('check',f);$('check').hidden=!f}
+$('who').oninput=()=>{$('author').textContent=$('who').value.trim()||'Anonymous'}
+$('pic').onchange=async()=>{let n=++editing;resetMix();photo=null;$('result').hidden=true;try{const v=await photoOnly($('pic').files[0]);if(n!==editing)return;photo=v;$('photo').src=v;$('who').oninput();$('result').hidden=false}catch{msg('Choose a readable photo under 16 MB. Try JPEG or PNG.')}}
+$('file').onchange=()=>{use($('file').files[0]);$('cue').textContent=''}
+$('clear').onclick=()=>{editing++;silence();use(null);photo=null;$('photo').removeAttribute('src');$('result').hidden=true;for(let id of ['who','pic','file'])$(id).value='';$('cue').textContent=''}
+$('rec').onclick=async()=>{
+ silence();let stream,timer;$('entry').disabled=true;$('publish').disabled=true;$('cue').textContent='Waiting for the microphone…'
+ function done(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());$('entry').disabled=false;$('play').disabled=false;recording=false;$('publish').disabled=false}
+ try{
+ recording=true;$('play').disabled=true
+ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false}})
+ const m=new MediaRecorder(stream),parts=[];let left=12;m.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+ m.onstop=()=>{done();if(!parts.length){$('cue').textContent='No recording. Please try again.';return}use(new Blob(parts,{type:m.mimeType}));$('file').value='';$('cue').textContent='Recording complete.'}
+ m.onerror=()=>{done();$('cue').textContent='Recording interrupted.'}
+ m.start();$('cue').textContent='Get ready… 12';timer=setInterval(()=>{left--;$('cue').textContent=left>8?'Get ready… '+left:left>5?'Clap once now':'Stay still… '+left;if(left<=0&&m.state==='recording')m.stop()},1000)
+ }catch{done();$('cue').textContent='Allow microphone access or choose a recording below.'}
+}
+$('make').onclick=async()=>{
+ if(!photo||!raw)return msg('Choose a photo and record or select one handclap.')
+ if(raw.size>16000000)return msg('Choose a recording under 16 MB.')
+ silence();resetMix();$('entry').disabled=true;msg('Bringing the sea into your room…')
+ try{
+ const ctx=new OfflineAudioContext(2,1,rate),b=await ctx.decodeAudioData(await raw.arrayBuffer())
+ if(b.duration>30)throw Error('Please choose a clip of 30 seconds or less.')
+ const v=ir(b),h=ctx.createBuffer(1,4800,rate)
+ h.copyToChannel(v.tracks[0],0)
+ const surf=await ctx.decodeAudioData(Uint8Array.from(atob(files[0]),c=>c.charCodeAt(0)).buffer)
+ for(let c=0;c<2;c++){let a=surf.getChannelData(c);for(let i=0;i<a.length;i++)a[i]*=10**(-15/20)}
+ mixed=(await render08(surf,h)).finalMix;setMedia('mix',mixed);$('wav').href=$('mix').src;$('listen').hidden=false
+ msg('Your room is private. Listen before deciding whether to share it.');$('result').scrollIntoView({block:'nearest'})
+ }catch(e){msg(e.name==='Error'?e.message:'Try a WAV, M4A or MP3 recording.')}finally{$('entry').disabled=false}
+}
+async function signedPhoto(src,name){
+ const im=new Image();im.src=src;await im.decode()
+ const c=document.createElement('canvas'),w=c.width=Math.max(800,im.width),hh=Math.round(im.height*w/im.width)
+ c.height=hh+(name?84:0)
+ if(c.height>6500)throw Error('Please choose a less narrow photograph.')
+ const ctx=c.getContext('2d');ctx.drawImage(im,0,0,w,hh)
+ if(name){ctx.fillStyle='#f7f4eb';ctx.fillRect(0,hh,w,84);ctx.fillStyle='#153C41';ctx.font='32px Georgia';ctx.fillText(name,24,hh+52,w-48)}
+ return new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error('Could not prepare the image.')),'image/jpeg',.92))
+}
+let working=false
+async function run(fn){if(working||recording)return;working=true;$('entry').disabled=true;$('publish').disabled=true;try{await fn()}catch(e){note(e.message||'Please try again.')}finally{working=false;$('entry').disabled=false;$('publish').disabled=false}}
+function note(s){$('notice').textContent=s;$('notice').scrollIntoView({block:'nearest'})}
+$('publish').onclick=()=>run(async()=>{
+ if(!mixed)return
+ const name=$('who').value.trim()
+ if(!confirm('Publish your room photo and final mix to the public artwork '+(name?'with the name “'+name+'” printed on the photo':'anonymously')+'? Anyone may save a copy. Only continue if you have permission. Your original recording stays private. Use this browser to withdraw.'))return
+ const picture=await signedPhoto(photo,name)
+ await logged();let id=crypto.randomUUID(),base=session.user.id+'/'+id+'/',uploaded=[]
+ try{for(const [file,blob] of [['room.jpg',picture],['sea.wav',mixed]]){await api(bucket+base+file,'POST',blob);uploaded.push(base+file)}
+ await api('/rest/v1/window_letters','POST',{id});$('publish').hidden=true;msg('Published. Use My letters to withdraw.');note('Published. Keep your browser data to manage this letter.')
+ }catch(e){if(uploaded.length)await removeFiles(uploaded);throw e}
+})
+$('try').onclick=()=>{silence();$('studio').open=true;$('studio').scrollIntoView({block:'start'})}
 </script></html>
